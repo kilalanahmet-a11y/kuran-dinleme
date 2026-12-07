@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kur'an-ı Kerim Dinleme Uygulaması</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#0b1412; --card:#12211d; --accent:#10b981; --gold:#f59e0b; --text:#ecfdf5; --muted:#94a3b8; --border:#1f3831; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+    header { background:linear-gradient(135deg,#0f2922,#0b1412); border-bottom:1px solid var(--border); padding:16px 24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+    header h1 { font-size:1.25rem; color:var(--gold); display:flex; align-items:center; gap:8px; }
+    .search-box { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px 14px; color:var(--text); width:260px; max-width:100%; outline:none; }
+    .search-box:focus { border-color:var(--accent); }
+    main { display:grid; grid-template-columns:320px 1fr; flex:1; max-width:1280px; width:100%; margin:0 auto; }
+    aside { border-right:1px solid var(--border); height:calc(100vh - 150px); overflow-y:auto; padding:12px; }
+    .surah-item { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:10px; cursor:pointer; transition:0.15s; margin-bottom:4px; }
+    .surah-item:hover, .surah-item.active { background:var(--card); border:1px solid var(--accent); }
+    .surah-num { width:30px; height:30px; border-radius:8px; background:#19312b; color:var(--accent); display:flex; align-items:center; justify-content:center; font-weight:600; font-size:0.85rem; margin-right:10px; }
+    .surah-info { flex:1; }
+    .surah-name { font-weight:600; font-size:0.95rem; }
+    .surah-meta { font-size:0.78rem; color:var(--muted); }
+    .surah-ar { font-family:'Amiri',serif; font-size:1.2rem; color:var(--gold); }
+    section.reader { padding:24px; height:calc(100vh - 150px); overflow-y:auto; }
+    .reader-header { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px 20px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+    .ayah-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:12px; }
+    .ayah-ar { font-family:'Amiri',serif; font-size:1.75rem; line-height:2.3; text-align:right; direction:rtl; color:#fff; margin-bottom:10px; }
+    .ayah-tr { font-size:0.95rem; line-height:1.6; color:#cbd5e1; }
+    .ayah-badge { display:inline-block; background:#19312b; color:var(--gold); font-size:0.75rem; padding:2px 8px; border-radius:6px; margin-bottom:8px; }
+    footer.player { background:#0f1d19; border-top:1px solid var(--border); padding:12px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; position:sticky; bottom:0; }
+    .controls { display:flex; align-items:center; gap:10px; }
+    button.btn { background:var(--accent); color:#052e16; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
+    button.btn-sec { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; cursor:pointer; }
+    .progress-wrap { flex:1; min-width:200px; display:flex; align-items:center; gap:10px; font-size:0.82rem; color:var(--muted); }
+    input[type=range] { flex:1; accent-color:var(--accent); cursor:pointer; }
+    @media (max-width:768px) { main { grid-template-columns:1fr; } aside { height:240px; border-right:none; border-bottom:1px solid var(--border); } section.reader { height:auto; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📖 Kur'an-ı Kerim Dinle</h1>
+    <input id="search" class="search-box" type="text" placeholder="Sure ara (ör. Fatiha, Yasin, 36)..." />
+  </header>
+  <main>
+    <aside id="surah-list">Yükleniyor...</aside>
+    <section class="reader" id="reader">
+      <div class="reader-header">
+        <div>
+          <h2 id="current-title">Bir sure seçin</h2>
+          <p id="current-sub" style="color:var(--muted);font-size:0.88rem;margin-top:4px;">Kari: Mishary Rashid Alafasy • Meal: Diyanet İşleri</p>
+        </div>
+        <button id="play-current" class="btn">▶ Dinle</button>
+      </div>
+      <div id="ayahs">Soldaki listeden bir sure seçerek dinlemeye ve okumaya başlayabilirsiniz.</div>
+    </section>
+  </main>
+  <footer class="player">
+    <div class="controls">
+      <button id="prev-btn" class="btn-sec">⏮</button>
+      <button id="play-btn" class="btn">▶ Oynat</button>
+      <button id="next-btn" class="btn-sec">⏭</button>
+    </div>
+    <div class="progress-wrap">
+      <span id="cur-time">00:00</span>
+      <input id="seek" type="range" min="0" max="100" value="0" />
+      <span id="dur-time">00:00</span>
+    </div>
+    <select id="speed" class="btn-sec">
+      <option value="0.75">0.75x</option>
+      <option value="1" selected>1x</option>
+      <option value="1.25">1.25x</option>
+    </select>
+    <audio id="audio" preload="none"></audio>
+  </footer>
+  <script>
+    const listEl = document.getElementById('surah-list'), ayahsEl = document.getElementById('ayahs'),
+          titleEl = document.getElementById('current-title'), searchEl = document.getElementById('search'),
+          audio = document.getElementById('audio'), playBtn = document.getElementById('play-btn'),
+          playCur = document.getElementById('play-current'), seek = document.getElementById('seek'),
+          curT = document.getElementById('cur-time'), durT = document.getElementById('dur-time');
+    let surahs = [], currentNum = 1;
+    const fmt = s => isNaN(s) ? '00:00' : String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+    async function init() {
+      const res = await fetch('https://api.alquran.cloud/v1/surah');
+      const data = await res.json();
+      surahs = data.data;
+      renderList(surahs);
+      loadSurah(1, false);
+    }
+    function renderList(items) {
+      listEl.innerHTML = items.map(s => `
+        <div class="surah-item ${s.number===currentNum?'active':''}" onclick="loadSurah(${s.number}, true)">
+          <div class="surah-num">${s.number}</div>
+          <div class="surah-info"><div class="surah-name">${s.englishName}</div><div class="surah-meta">${s.numberOfAyahs} Ayet</div></div>
+          <div class="surah-ar">${s.name}</div>
+        </div>`).join('');
+    }
+    async function loadSurah(num, autoPlay) {
+      currentNum = num;
+      const s = surahs.find(x => x.number === num);
+      titleEl.textContent = s ? `${s.number}. ${s.englishName} (${s.name})` : `Sure ${num}`;
+      renderList(filterSurahs());
+      audio.src = `https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${num}.mp3`;
+      if (autoPlay) audio.play();
+      ayahsEl.innerHTML = 'Ayetler yükleniyor...';
+      const res = await fetch(`https://api.alquran.cloud/v1/surah/${num}/editions/quran-uthmani,tr.diyanet`);
+      const json = await res.json();
+      const ar = json.data[0].ayahs, tr = json.data[1].ayahs;
+      ayahsEl.innerHTML = ar.map((a, i) => `
+        <div class="ayah-card">
+          <span class="ayah-badge">${num}:${a.numberInSurah}</span>
+          <div class="ayah-ar">${a.text}</div>
+          <div class="ayah-tr">${tr[i] ? tr[i].text : ''}</div>
+        </div>`).join('');
+    }
+    function filterSurahs() {
+      const q = searchEl.value.trim().toLowerCase();
+      return q ? surahs.filter(s => s.englishName.toLowerCase().includes(q) || String(s.number) === q) : surahs;
+    }
+    searchEl.addEventListener('input', () => renderList(filterSurahs()));
+    const toggle = () => audio.paused ? audio.play() : audio.pause();
+    playBtn.onclick = toggle; playCur.onclick = toggle;
+    audio.onplay = () => { playBtn.textContent = '⏸ Duraklat'; playCur.textContent = '⏸ Duraklat'; };
+    audio.onpause = () => { playBtn.textContent = '▶ Oynat'; playCur.textContent = '▶ Dinle'; };
+    audio.ontimeupdate = () => { seek.value = audio.duration ? (audio.currentTime/audio.duration)*100 : 0; curT.textContent = fmt(audio.currentTime); durT.textContent = fmt(audio.duration); };
+    seek.oninput = () => { if (audio.duration) audio.currentTime = (seek.value/100)*audio.duration; };
+    document.getElementById('speed').onchange = e => audio.playbackRate = Number(e.target.value);
+    document.getElementById('prev-btn').onclick = () => { if (currentNum > 1) loadSurah(currentNum - 1, true); };
+    document.getElementById('next-btn').onclick = () => { if (currentNum < 114) loadSurah(currentNum + 1, true); };
+    audio.onended = () => { if (currentNum < 114) loadSurah(currentNum + 1, true); };
+    init();
+  </script>
+</body>
+</html>
