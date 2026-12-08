@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,3 +36,13 @@ jobs:
         with:
           name: kuran-dinleme-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Commit and push APK to main
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk kuran-dinleme.apk
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add kuran-dinleme.apk
+            if ! git diff --staged --quiet; then
+            git commit -m "Update kuran-dinleme.apk [skip ci]"
+            git push origin HEAD:main
+            fi
