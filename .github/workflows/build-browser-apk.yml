@@ -1,0 +1,47 @@
+name: Build Browser APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'browser-in-ahmet/**'
+      - '.github/workflows/build-browser-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Build Debug APK
+        working-directory: browser-in-ahmet
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-in-ahmet-apk
+          path: browser-in-ahmet/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Commit and push APK to main
+        run: |
+          cp browser-in-ahmet/app/build/outputs/apk/debug/app-debug.apk browser-in-ahmet.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add browser-in-ahmet.apk
+          git diff --staged --quiet || (git commit -m "Build browser-in-ahmet.apk [skip ci]" && git push)
